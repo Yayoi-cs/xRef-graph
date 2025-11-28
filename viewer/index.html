@@ -1,0 +1,265 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>XRef Graph Viewer</title>
+        <style>
+            body {
+                margin: 0;
+                padding: 0;
+                font-family:
+                    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                    Oxygen, Ubuntu, Cantarell, sans-serif;
+                background: #1e1e1e;
+                color: #ffffff;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+            }
+
+            #toolbar {
+                background: #2d2d2d;
+                padding: 10px;
+                border-bottom: 1px solid #3e3e3e;
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                height: 40px;
+                flex-shrink: 0;
+            }
+
+            button {
+                background: none;
+                color: white;
+                border: none;
+                padding: 8px 16px;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 14px;
+            }
+
+            button:hover {
+                background: #1177bb;
+            }
+
+            button:disabled {
+                background: #555;
+                cursor: not-allowed;
+            }
+
+            #status {
+                margin-left: 10px;
+                color: #aaa;
+                font-size: 14px;
+                flex: 1;
+            }
+
+            #stats {
+                color: #4ecdc4;
+                font-size: 13px;
+            }
+
+            #main-container {
+                display: flex;
+                flex: 1;
+                overflow: hidden;
+            }
+
+            #cy {
+                flex: 1;
+                background: #1e1e1e;
+                min-width: 0;
+            }
+
+            #side-panel {
+                width: 360px;
+                min-width: 360px;
+                background: #252525;
+                border-left: 1px solid #3e3e3e;
+                overflow-y: auto;
+                display: none;
+                flex-direction: column;
+                flex-shrink: 0;
+            }
+
+            .panel-section {
+                border-bottom: 1px solid #3e3e3e;
+                padding: 15px;
+            }
+
+            .panel-section h3 {
+                margin: 0 0 10px 0;
+                font-size: 14px;
+                color: #4ecdc4;
+                text-transform: uppercase;
+            }
+
+            .panel-section p {
+                margin: 5px 0;
+                font-size: 12px;
+                color: #ccc;
+            }
+
+            .panel-section .label {
+                color: #888;
+                display: inline-block;
+                width: 80px;
+                font-size: 11px;
+            }
+
+            #hlil-panel {
+                flex: 1;
+                overflow-y: auto;
+                padding: 15px;
+                background: #252525;
+            }
+
+            #hlil-panel h3 {
+                display: block;
+                margin: 0 0 15px 0;
+                padding: 0;
+                font-size: 14px;
+                color: #4ecdc4;
+                text-transform: uppercase;
+            }
+
+            #hlil-content {
+                display: block;
+                font-family: "Courier New", monospace;
+                font-size: 11px;
+                line-height: 1.6;
+                color: #d4d4d4;
+            }
+
+            .hlil-line {
+                display: block;
+                margin: 2px 0;
+                padding: 2px 4px;
+                border-radius: 2px;
+            }
+
+            .hlil-line:hover {
+                background: #333;
+            }
+
+            .hlil-addr {
+                color: #858585;
+                margin-right: 10px;
+            }
+
+            #edge-info-panel {
+                display: none;
+                background: #2d2d2d;
+                border-radius: 4px;
+                padding: 10px;
+                margin: 15px;
+            }
+
+            #edge-info-panel h4 {
+                margin: 0 0 8px 0;
+                font-size: 12px;
+                color: #ff6b6b;
+            }
+
+            .call-site {
+                margin: 8px 0;
+                padding: 8px;
+                background: #1e1e1e;
+                border-radius: 3px;
+                font-family: "Courier New", monospace;
+                font-size: 11px;
+            }
+
+            .call-site-addr {
+                color: #4ecdc4;
+                font-weight: bold;
+            }
+
+            .call-site-instr {
+                color: #d4d4d4;
+                margin-top: 4px;
+            }
+
+            #loading {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                text-align: center;
+                font-size: 18px;
+                color: #4ecdc4;
+            }
+
+            #error {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                text-align: center;
+                color: #ff6b6b;
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="toolbar">
+            <button id="fit-btn" disabled>Fit to Screen</button>
+            <button id="reset-btn" disabled>Reset Zoom</button>
+            <button id="center-btn" disabled>Center</button>
+            <div id="status">Loading graph data...</div>
+            <div id="stats"></div>
+        </div>
+
+        <div id="main-container">
+            <div id="cy"></div>
+
+            <!-- Side panel - hidden by default via width: 0 in CSS -->
+            <div id="side-panel">
+                <div class="panel-section" id="func-info-panel">
+                    <h3>Function Info</h3>
+                    <p>
+                        <span class="label">Symbol:</span>
+                        <span id="func-name">Select a node</span>
+                    </p>
+                    <p>
+                        <span class="label">Addr:</span>
+                        <span id="func-addr">-</span>
+                    </p>
+                    <p>
+                        <span class="label">Size:</span>
+                        <span id="func-size">-</span>
+                    </p>
+                    <p>
+                        <span class="label">xRef-Src:</span>
+                        <span id="func-callers">-</span>
+                    </p>
+                    <p>
+                        <span class="label">xRef-Dst:</span>
+                        <span id="func-callees">-</span>
+                    </p>
+                </div>
+
+                <div id="edge-info-panel"></div>
+
+                <div id="hlil-panel">
+                    <h3>High-Level IL</h3>
+                    <div id="hlil-content">
+                        Select a function node to view its HLIL
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading">
+            <div>Loading XRef Graph...</div>
+        </div>
+
+        <div id="error">
+            <h2>Error Loading Graph</h2>
+            <p id="error-message"></p>
+        </div>
+
+        <script src="render.js"></script>
+    </body>
+</html>

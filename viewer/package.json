@@ -1,0 +1,17 @@
+{
+  "name": "xref-graph-frontend",
+  "version": "0.1.0",
+  "description": "Binary Ninja XRef Graph Visualization",
+  "main": "main.js",
+  "scripts": {
+    "start":"electron ."
+  },
+  "dependencies": {
+    "cytoscape": "^3.28.1",
+    "cytoscape-dagre": "^2.5.0",
+    "electron": "^28.1.0"
+  },
+  "devDependencies": {},
+  "author": "",
+  "license": "ISC"
+}
